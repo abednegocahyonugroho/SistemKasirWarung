@@ -1,19 +1,16 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package controller;
 
-/**
- *
- * @author abedn
- */
+import exception.ApiException;
 import model.Barang;
 import model.IBarangService;
 import view.IBarangView;
-import javax.swing.*;
+
+import javax.swing.JOptionPane;
+import java.awt.Component;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.List;
 
 public class BarangController {
@@ -49,9 +46,9 @@ public class BarangController {
             }
         });
 
-        view.addTableMouseListener(new java.awt.event.MouseAdapter() {
+        view.addTableMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
+            public void mouseClicked(MouseEvent e) {
                 int selectedRow = view.getTable().getSelectedRow();
                 if (selectedRow != -1) {
                     view.getTextIdBarang().setText(view.getTable().getValueAt(selectedRow, 0).toString());
@@ -69,45 +66,49 @@ public class BarangController {
 
     private void simpanData() {
         try {
-            String id = view.getTextIdBarang().getText();
-            String nama = view.getTextNamaBarang().getText();
+            String id = view.getTextIdBarang().getText().trim();
+            String nama = view.getTextNamaBarang().getText().trim();
+            String hargaText = view.getTextHarga().getText().trim();
+            String stokText = view.getTextStok().getText().trim();
+            String batasMinText = view.getTextBatasMin().getText().trim();
 
-            if (id.isEmpty() || nama.isEmpty() || view.getTextHarga().getText().isEmpty()
-                    || view.getTextStok().getText().isEmpty() || view.getTextBatasMin().getText().isEmpty()) {
-                JOptionPane.showMessageDialog((java.awt.Component) view, "Semua kolom harus diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            if (id.isEmpty() || nama.isEmpty() || hargaText.isEmpty()
+                    || stokText.isEmpty() || batasMinText.isEmpty()) {
+                JOptionPane.showMessageDialog(parentComponent(), "Semua kolom harus diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
-            int harga = Integer.parseInt(view.getTextHarga().getText());
-            int stok = Integer.parseInt(view.getTextStok().getText());
-            int batasMin = Integer.parseInt(view.getTextBatasMin().getText());
+            int harga = Integer.parseInt(hargaText);
+            int stok = Integer.parseInt(stokText);
+            int batasMin = Integer.parseInt(batasMinText);
+
+            if (harga < 0 || stok < 0 || batasMin < 0) {
+                JOptionPane.showMessageDialog(parentComponent(), "Harga, Stok, dan Batas Min tidak boleh negatif!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
 
             Barang barang = new Barang(id, nama, harga, stok, batasMin);
 
-            // Logika membedakan Insert (data baru) atau Update (data lama)
-            boolean isUpdate = false;
-            for (Barang b : service.getAllBarang()) {
-                if (b.getIdBarang().equals(id)) {
-                    isUpdate = true;
-                    break;
-                }
-            }
+            // Cek keberadaan data langsung ke endpoint GET /api/barang/{id}
+            boolean isUpdate = service.getBarangById(id) != null;
 
             if (isUpdate) {
                 service.updateBarang(barang);
-                JOptionPane.showMessageDialog((java.awt.Component) view, "Data Barang Berhasil Diubah!");
+                JOptionPane.showMessageDialog(parentComponent(), "Data Barang Berhasil Diubah!");
             } else {
                 service.insertBarang(barang);
-                JOptionPane.showMessageDialog((java.awt.Component) view, "Data Barang Berhasil Disimpan!");
+                JOptionPane.showMessageDialog(parentComponent(), "Data Barang Berhasil Disimpan!");
             }
 
             clearForm();
             loadTable();
 
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog((java.awt.Component) view, "Kolom Harga, Stok, dan Batas Min harus berupa angka!", "Error Input", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(parentComponent(), "Kolom Harga, Stok, dan Batas Min harus berupa angka!", "Error Input", JOptionPane.ERROR_MESSAGE);
+        } catch (ApiException ex) {
+            JOptionPane.showMessageDialog(parentComponent(), ex.getMessage(), "Error Server API", JOptionPane.ERROR_MESSAGE);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog((java.awt.Component) view, "Terjadi kesalahan: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(parentComponent(), "Terjadi kesalahan: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -115,23 +116,28 @@ public class BarangController {
         int selectedRow = view.getTable().getSelectedRow();
 
         if (selectedRow != -1) {
-            String id = (String) view.getTable().getValueAt(selectedRow, 0);
-            String nama = (String) view.getTable().getValueAt(selectedRow, 1);
+            String id = view.getTable().getValueAt(selectedRow, 0).toString();
+            String nama = view.getTable().getValueAt(selectedRow, 1).toString();
 
             int konfirmasi = JOptionPane.showConfirmDialog(
-                    (java.awt.Component) view,
+                    parentComponent(),
                     "Apakah Anda yakin ingin menghapus barang '" + nama + "' (ID: " + id + ")?",
                     "Konfirmasi Hapus",
                     JOptionPane.YES_NO_OPTION
             );
 
             if (konfirmasi == JOptionPane.YES_OPTION) {
-                service.deleteBarang(id);
-                JOptionPane.showMessageDialog((java.awt.Component) view, "Data berhasil dihapus!");
-                loadTable();
+                try {
+                    service.deleteBarang(id);
+                    JOptionPane.showMessageDialog(parentComponent(), "Data berhasil dihapus!");
+                    clearForm();
+                    loadTable();
+                } catch (ApiException ex) {
+                    JOptionPane.showMessageDialog(parentComponent(), ex.getMessage(), "Error Server API", JOptionPane.ERROR_MESSAGE);
+                }
             }
         } else {
-            JOptionPane.showMessageDialog((java.awt.Component) view, "Pilih data di tabel yang ingin dihapus terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(parentComponent(), "Pilih data di tabel yang ingin dihapus terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
         }
     }
 
@@ -146,17 +152,25 @@ public class BarangController {
 
     private void loadTable() {
         view.getTableModel().setRowCount(0);
-        List<Barang> listBarang = service.getAllBarang();
+        try {
+            List<Barang> listBarang = service.getAllBarang();
 
-        for (Barang b : listBarang) {
-            Object[] row = {
-                b.getIdBarang(),
-                b.getNamaBarang(),
-                b.getHargaJual(),
-                b.getStokBarang(),
-                b.getBatasStokMinimum()
-            };
-            view.getTableModel().addRow(row);
+            for (Barang b : listBarang) {
+                Object[] row = {
+                    b.getIdBarang(),
+                    b.getNamaBarang(),
+                    b.getHargaJual(),
+                    b.getStokBarang(),
+                    b.getBatasStokMinimum()
+                };
+                view.getTableModel().addRow(row);
+            }
+        } catch (ApiException ex) {
+            JOptionPane.showMessageDialog(parentComponent(), ex.getMessage(), "Gagal Memuat Data", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private Component parentComponent() {
+        return (Component) view;
     }
 }
