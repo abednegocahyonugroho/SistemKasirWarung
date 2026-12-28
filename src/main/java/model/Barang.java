@@ -1,17 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package model;
-
-/**
- *
- * @author abedn
- */
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
 
 public class Barang {
 
@@ -21,7 +8,9 @@ public class Barang {
     private int stokBarang;
     private int batasStokMinimum;
 
-    // Constructor
+    public Barang() {
+    }
+
     public Barang(String idBarang, String namaBarang, int hargaJual, int stokBarang, int batasStokMinimum) {
         this.idBarang = idBarang;
         this.namaBarang = namaBarang;
@@ -30,7 +19,6 @@ public class Barang {
         this.batasStokMinimum = batasStokMinimum;
     }
 
-    // Getter dan Setter
     public String getIdBarang() {
         return idBarang;
     }
